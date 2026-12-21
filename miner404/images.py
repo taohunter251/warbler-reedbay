@@ -96,3 +96,30 @@ def photo_background(image: bytes) -> str | None:
     if colour.min() >= 245:
         return None
     return "%02x%02x%02x" % tuple(int(v) for v in colour)
+
+
+def object_square(image: bytes) -> Image.Image:
+
+    photo = Image.open(io.BytesIO(image)).convert("RGB")
+    small = np.asarray(photo.resize((256, 256), Image.Resampling.BILINEAR), dtype=np.float32)
+    border = np.concatenate([small[0], small[-1], small[:, 0], small[:, -1]])
+    mask = np.sqrt(((small - np.median(border, axis=0)) ** 2).sum(axis=2)) > 30.0
+    if not 0.002 < mask.mean() < 0.95:
+        return photo
+    ys, xs = np.flatnonzero(mask.any(axis=1)), np.flatnonzero(mask.any(axis=0))
+    side = max(int(xs[-1] - xs[0]), int(ys[-1] - ys[0])) * 1.16 + 2
+    cx, cy = (xs[0] + xs[-1] + 1) / 2, (ys[0] + ys[-1] + 1) / 2
+    side = min(256.0, side)
+    left = min(max(0.0, cx - side / 2), 256.0 - side); top = min(max(0.0, cy - side / 2), 256.0 - side)
+    k = photo.width / 256
+    return photo.crop((int(left * k), int(top * k), int((left + side) * k), int((top + side) * k)))
+
+
+def side_by_side(photo: Image.Image, view: bytes) -> bytes:
+
+    right = Image.open(io.BytesIO(view)).convert("RGB")
+    size = right.height
+    left = photo.resize((size, size), Image.Resampling.LANCZOS)
+    sheet = Image.new("RGB", (2 * size + 6, size), (255, 255, 255))
+    sheet.paste(left, (0, 0)); sheet.paste(right.resize((size, size)), (size + 6, 0))
+    return to_jpeg(sheet)

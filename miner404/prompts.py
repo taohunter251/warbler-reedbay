@@ -33,9 +33,9 @@ Y is up and the object keeps its real orientation: it stands on its base as it d
 axis so the side the photo shows faces +Z, with the same left-right direction. Keep a lean or diagonal only when the
 object itself lies, leans or runs diagonally in the photo; never tilt or rotate the whole object to copy the photo's
 camera angle, because the judge's cameras are fixed.
-- A long object shown from the side runs along X, not toward the
+- A long object shown from the side (car, boat, train, shoe, knife, animal in profile) runs along X, not toward the
   camera.
-- A thin flat object shown face-on turns that face toward +Z.
+- A thin flat object shown face-on (plate, tray, clock, sign, coin, book cover) turns that face toward +Z.
 - An object whose height is under half its width or depth is tilted 15 degrees toward the cameras automatically, except
   a long thin one (narrow side under a quarter of its long side), which stays level. Do not add or correct that tilt.
 - Scale only uniformly: set each part's proportions in its own geometry, never with a non-uniform scale on the whole
@@ -43,26 +43,26 @@ camera angle, because the judge's cameras are fixed.
 
 _GUIDANCE_CHAIN = """## How to build it
 
-- Reconstruct only the main object; ignore background, ground, shadows and reflections. Give each part its own
-  color: never paint the photo's shade, a darker lower band or a dark underside into it (the renderer shades it).
+- Reconstruct only the main object; ignore background, ground, shadows and reflections.
 - Match the silhouette and proportions first (estimate each part relative to the largest dimension), then
-  reproduce counts of repeated features exactly.
-- Reconstruct every visible feature in the photo, including each
+  reproduce counts of repeated features exactly (legs, spokes, ribs, buttons, numerals, windows...).
+- Be thorough: a complete module is usually 6,000 to 8,000 tokens of code. Spend that on what the photo shows: every
   distinct part, accurate profiles, bevels, rims, seams, handles, holes, feet, and printed patterns or labels (a small
   DataTexture on the right face). Use helper functions and loops, so the length goes into detail and not repetition.
 - Copy the details a viewer would name first: visible text and logos letter by letter, rows of stones, chain links,
   foot caps, zippers, mesh and weave, and the colors of parts seen through windows.
 - Match colors from the image as hex values, keeping their hue and saturation; do not wash them out. Between two
   shades, take the deeper one in the bright light, but avoid near-black: use at least about #2a2a2a for black parts.
-- Metals: metalness about 0.5-0.6, low roughness and a light base color.
+- Metals: metalness about 0.5-0.6, low roughness and a light base color (silver around #c0c0c0, gold around #d4a64a).
+  Silver at metalness 1.0 is about a tenth darker than at 0.6.
 - Glass and clear plastic: transparent: true with opacity 0.35-0.6, a visible tint and visible rims, so the object
   stays visible on a white background.
 - Use smooth, well-tessellated forms for organic shapes (LatheGeometry profiles, scaled spheres, CapsuleGeometry,
   TubeGeometry along CatmullRomCurve3, ExtrudeGeometry with bevels) and crisp primitives for hard surfaces. Lathe and
   Shape points are THREE.Vector2; tube paths use THREE.Vector3.
-- Openings need real wall thickness: a lathe profile that walks up the outside, across the
+- Openings (cups, bowls, pots, tubes) need real wall thickness: a lathe profile that walks up the outside, across the
   rim and back down the inside, or Shape holes for extrusions. A dark patch is not a hole.
-- Thin parts need a visible thickness of at least about 1% of the object's size.
+- Thin parts (wires, rods, frames, straps) need a visible thickness of at least about 1% of the object's size.
 - Wheels turn with their axle: on a vehicle shown from the side (axles along Z), tori keep their default orientation
   and cylinders need rotation.x = Math.PI / 2; on a vehicle facing +Z (axles along X), tori need
   rotation.y = Math.PI / 2 and cylinders rotation.z = Math.PI / 2.
@@ -70,7 +70,7 @@ _GUIDANCE_CHAIN = """## How to build it
   materials, use InstancedMesh for repeats, and keep each DataTexture at most 512x512. Per-pixel texture loops stay
   cheap: use at most 256x256 when each pixel does more than a few operations, no Math.exp or Math.pow and no nested
   blending loops per pixel, and precompute curves and noise into small tables. Geometry with a map needs UVs.
-- Parenthesize exponentiation before applying a unary minus or plus.
+- Never put a unary minus or plus directly before ** (-x ** 2 is a syntax error); write -(x ** 2).
 - Fully deterministic code only."""
 
 GENERATE_CHAIN = "\n\n".join([
@@ -80,7 +80,6 @@ GENERATE_CHAIN = "\n\n".join([
     _JUDGING_CHAIN,
     _GUIDANCE_CHAIN,
 ])
-
 
 _SLANT_ANCHOR = "- Scale only uniformly:"
 _SLANT = ("- A long thin object that itself runs diagonally across the photo (a utensil, tool, rod, tube or handheld device)\n"
@@ -106,18 +105,10 @@ Compare them with the target and fix what differs, in this order:
 1. Pose: which side faces the cameras; upright, lying, leaning or diagonal; the same left-right direction. A wrong pose
    costs the most, so fix it first by turning the whole object in code.
 2. Proportions: the overall width : height : depth, then the size and position of each part. Correct proportions in
-   the parts' own sizes and positions, never by scaling the whole object or a group that holds it. Check every thin part
-   against the photo's edges and side faces (boards, panels, bands, straps, handles, barrels, drums, the body's depth),
-   and keep each part's own outline: a soft cushion is not a flat slab, a closed clamp or lid stays closed, a tapering
-   strap or handle tapers, and no bevel or chamfer changes a part's outline.
+   the parts' own sizes and positions, never by scaling the whole object or a group that holds it.
 3. Signature details: what a viewer would name first about this object (exact text letter by letter, rows of stones,
-   chain links, foot caps, seat colors, zippers, mesh, handles). Count every repeated part. A part that is in the code
-   but cannot be seen from these four cameras (pressed flat against the body, buried in it, or the same color as what is
-   behind it) counts as missing: give it the photo's size, offset and color so it reads.
-4. Colors and materials in the bright views: hue, saturation, depth of tone, gloss, transparency. Paint each part's
-   own color, not the photo's light and shade: do not darken or cool its shaded side, lower band or underside. Keep
-   grain, print and relief as strong as the photo shows, add no stains or wear the photo lacks, and keep each color
-   inside the region the photo gives it.
+   chain links, foot caps, seat colors, zippers, mesh, handles). Count every repeated part.
+4. Colors and materials in the bright views: hue, saturation, depth of tone, gloss, transparency.
 5. The grid: every part must stay recognizable and keep its color. Lighten or lower the metalness of any part that
    goes black there, and complete any back or side that is missing, flat or hollow.
 
@@ -211,14 +202,11 @@ Module:
 
 
 def speed_repair(loops: list[tuple[str | None, int]], source: str) -> str:
-
-
     lines = [f"- the loop in {name or 'the main function'}: about {pixels:,} pixel passes" for name, pixels in loops]
     return SPEED_REPAIR.format(loops="\n".join(lines) if lines else "- (see the texture functions)", source=source)
 
 
 def vertex_repair(count: int, limit: int, goal: int, source: str) -> str:
-
     return VERTEX_REPAIR.format(count=count, limit=limit, goal=goal, cut=(100 * (count - goal) + count - 1) // count,
                                 source=source)
 
@@ -306,8 +294,8 @@ code), then edits to the current module, not a new module, as one or more blocks
 >>>>>>> REPLACE
 Copy the SEARCH lines character for character, with their indentation, and take enough of them that they occur only
 once in the module. Blocks are applied one after another. An empty replacement deletes the lines. To add code, put the
-line just before it in SEARCH and repeat that line at the top of the replacement. If most of the module has to change,
-return the complete module in exactly one ```javascript fenced
+line just before it in SEARCH and repeat that line at the top of the replacement. If most of the module has to change
+(for example the whole pose or the overall proportions), return the complete module in exactly one ```javascript fenced
 code block instead of blocks.''')
 assert REWRITE_PATCH != REWRITE
 _RETURN_ONLY = "Return only the JavaScript module: no Markdown fences, no explanation."
@@ -366,7 +354,7 @@ JUDGE_SYSTEM = ("You are a specialized 3D model evaluation system.\nAnalyze visu
 JUDGE_USER = ("You see two 3D models rendered from {angle_desc}.\nThe reference image shows the target object.\n\n"
               "Which model is a more faithful 3D reproduction of the reference?\n\nPenalty 0-10:\n0 = Perfect match to reference\n"
               "3 = Minor issues (slight shape differences, missing small details)\n5 = Moderate issues (wrong style, significant details missing)\n"
-              "7 = Major issues (wrong category but related)\n10 = Completely wrong object\n\n"
+              "7 = Major issues (wrong category but related, e.g. chair vs stool)\n10 = Completely wrong object\n\n"
               'Output: {{"penalty_1": <0-10>, "penalty_2": <0-10>, "issues": "<brief>"}}')
 
 
@@ -403,7 +391,7 @@ _GRID_ITEM_DARK = """5. The grid: every part must stay recognizable and keep its
 
 
 def rewrite_template(kind: str, keep_dark: bool) -> str:
-    text = {"full": REWRITE, "patch": REWRITE_PATCH}[kind]
+    text = {"full": REWRITE, "patch": REWRITE_PATCH, "lines": REWRITE_LINES}[kind]
     return text.replace(_GRID_ITEM, _GRID_ITEM_DARK, 1) if keep_dark else text
 
 
@@ -416,7 +404,7 @@ TR_USER = ("List every piece of visible text, number, logo lettering, label or m
            "exactly as printed, letter by letter, even if the spelling looks unusual or the words are not real; do not correct, "
            "complete or translate it. For each item give: text (exact), where (which part and which face of the object), colour "
            "(of the letters and of what is behind them), style (serif, sans, script, bold, engraved, embossed, printed ...), and "
-           "size (letter height relative to that part). Leave out text that is "
+           "size (letter height relative to that part, for example 'about one tenth of the label height'). Leave out text that is "
            "not on the object. Return an empty list when there is none.")
 
 
@@ -444,11 +432,9 @@ def tr_schema() -> dict:
         "type": "object", "additionalProperties": False, "required": ["texts"],
         "properties": {"texts": {"type": "array", "items": item}}}}}
 
-
 DRAFT_GUARD = ("Keep the module compact and finish it: never type out long lists of coordinates, outlines or data "
                "(map or coastline outlines, contours, point clouds, glyph paths, pixel tables). Build such patterns "
                "from a few procedural curves, loops, noise or a short table of at most about 30 points.")
-
 
 REWRITE_FOCUS["materials_m"] = REWRITE_FOCUS["materials"].replace(
     " Keep the geometry as it is.",
@@ -457,3 +443,84 @@ REWRITE_FOCUS["materials_m"] = REWRITE_FOCUS["materials"].replace(
     "and rims where the photo shows them; white parts keep soft shading and a visible edge line where two parts meet. "
     "Keep the geometry as it is.", 1)
 assert REWRITE_FOCUS["materials_m"] != REWRITE_FOCUS["materials"]
+
+REWRITE_FOCUS["shapekc"] = "\n\nIn this rewrite, spend most of your effort on items 1 and 2: pose, silhouette and proportions, and add any major part that is missing. At the same time keep every part's color and material matching the target: keep colors that already match exactly, and correct any color, metal or transparency that plainly differs from the target."
+
+FAC_DOC = """
+
+## Factory library (already in the module: do not define or copy it)
+
+A tested helper library is prepended to your module automatically. Start generate() with `const F = factory404(THREE);`
+and build with it, so your code goes into the object's parts, proportions and details instead of plumbing. Use your own
+THREE code wherever a part needs a shape the library does not give. Every call is deterministic. Sizes are in your own
+units; positions are [x, y, z] arrays; colors are hex numbers.
+
+Materials and surfaces (judges see fine surface detail: give every visible material its real surface):
+- `F.mat(color, {kind, color2, rough, metal, bump, repeat, scale, seed, contrast, clearcoat, sheen, opacity, side, emissive, map})`
+  -> cached MeshStandard/Physical material. `kind` adds a procedural color texture plus a matching bump map:
+  plain noise wood fabric knit leather brushed plastic rubber stone concrete paper ceramic stripes checker grid dots
+  tiles quilt perforated scales bark fur. Without `color2` the texture varies a little around `color`; with `color2`
+  (the darker/recessed shade) the pattern runs between the two; `repeat` (number or [u, v]) tiles it; `scale` changes the
+  pattern frequency (0.5 = coarser); `bump` = bump strength (default 0.6, 0 = none); `contrast` scales the color
+  variation; `opacity` < 1 = transparent; `side: 'double'` for open thin sheets; `clearcoat` (0-1) for glossy
+  lacquer/ceramic; `map` = your own DataTexture instead of a kind.
+- `F.paint(size, bgColor, (set, rect, disc, n) => {...})` -> DataTexture for labels, prints, dials, logos: `set(x, y, hex)`,
+  `rect(x0, y0, x1, y1, hex)`, `disc(cx, cy, r, hex)`; pixel y runs downward. Use with `F.mat(0xffffff, {map})`.
+- `F.tex(kind, {color, color2, size, repeat, scale})` -> {map, bump} if you need the raw textures. Texture memory is
+  limited (4 MB): each kind at the default size 256 costs 0.5 MB, so use at most about six textured kinds, `size: 128` for small parts.
+
+Geometry (all return BufferGeometry with UVs and normals):
+- `F.rbox(w, h, d, r, seg)` box with rounded edges of radius r. `F.cushion(w, h, d, puff, r)` soft bulging pad/seat/pillow.
+- `F.extrude(outline, depth, bevel, holes)` flat part from a 2D outline (array of [x, y] or a THREE.Shape), centered on z,
+  rounded bevel; `holes` = arrays of [x, y] for real through-openings. Outlines: `F.rrectPts(w, h, r)`, `F.circlePts(r, n, cx, cy)`,
+  or your own points. `F.shape(pts, holes)` -> THREE.Shape.
+- `F.lathe([[radius, y], ...], {wall, seg, smooth, closed})` turned/round part from a bottom-to-top profile, spline-smoothed;
+  `wall: t` makes a hollow vessel (cup, bowl, vase, pot, lampshade) with real wall thickness t, a rounded rim and a floor.
+- `F.tube([[x, y, z], ...], r, {closed, seg, rseg, tension})` smooth tube through points (handles, cables, frames, rails,
+  rims, straps); r may be a function t -> radius (0..1 along the tube) for tapering.
+- `F.loft([{y, w, d, r, x, z}, ...], n)` smooth body through stacked rounded-rectangle cross-sections (bodies, bottles,
+  shoes, seats, hulls, handles); r = corner radius of each section.
+- `F.blob(sx, sy, sz, amp, seed)` organic ellipsoid with noise bumps (rocks, food, animal parts, foliage clumps).
+- `F.deform(geometry, (v, i) => {...})` displace vertices of any well-segmented geometry (bend, taper, twist, dent, wave).
+- `F.noise(x, y, seed)`, `F.fbm(x, y, seed, octaves)`, `F.hash(x, y, seed)` deterministic 0..1 noise for your own code.
+
+Placement:
+- `F.add(parent, geometryOrMesh, material, [x, y, z], [rx, ry, rz], scale)` -> Mesh added to parent.
+- `F.rod(a, b, r, material, r2)` -> cylinder Mesh from point a to point b (legs, spokes, struts, pins); add it yourself.
+- `F.group(parent, [x, y, z], [rx, ry, rz])` -> Group. `F.repeat(parent, geometry, material, n, (i, dummy) => {...})` one
+  InstancedMesh: set dummy.position/rotation/scale per copy (bolts, buttons, slats, keys, studs, stones).
+  `F.ring(parent, geometry, material, n, radius, y, a0)` n copies around the Y axis facing out.
+- `F.seam(parent, [[x, y, z], ...], width, color)` thin dark groove/stitch/panel-gap line along points.
+
+Example opening:
+```
+export default function generate(THREE) {
+  const F = factory404(THREE);
+  const root = new THREE.Group();
+  const leather = F.mat(0x6b3b22, { kind: 'leather', rough: 0.55 });
+  F.add(root, F.cushion(0.9, 0.16, 0.8, 0.25), leather, [0, 0.45, 0]);
+  ...
+  return root;
+}
+```"""
+
+
+_SEARCH_FORMAT = REWRITE_PATCH[REWRITE_PATCH.index("<<<<<<< SEARCH"):REWRITE_PATCH.index("If most of the module has to change")]
+_LINES_FORMAT = """<<<<<<< LINES 120-134
+(how line 120 starts, at most 30 characters)
+(how line 134 starts, at most 30 characters)
+=======
+(the lines that replace lines 120 to 134)
+>>>>>>> REPLACE
+Every line of the current module below starts with its number and a bar. The numbers are not part of the code: leave them
+out of the replacement lines. Both numbers are included in the range, and they always mean the module as printed here,
+whatever the other blocks do. For a single line write LINES 120 and one quoted start. Ranges must not overlap. Do not
+copy the old lines beyond the quoted starts. An empty replacement deletes the lines. To add code after line 120, replace
+line 120 with itself followed by the new lines. Keep the ranges tight: one block for each place that changes.
+"""
+REWRITE_LINES = REWRITE_PATCH.replace(_SEARCH_FORMAT, _LINES_FORMAT, 1)
+assert REWRITE_LINES != REWRITE_PATCH and "SEARCH" not in REWRITE_LINES
+
+
+def lines_instructions(instructions: str) -> str:
+    return patch_instructions(instructions).replace("SEARCH/REPLACE edit blocks", "LINES/REPLACE edit blocks")
